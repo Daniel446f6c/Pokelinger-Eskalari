@@ -141,20 +141,23 @@ const VictoryScreen = () => {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            minWidth: 0,
             zIndex: 5,
-            transform: place === 1 ? 'scale(1.1)' : 'scale(1)'
+            transform: place === 1 ? 'scale(1.08)' : 'scale(1)'
         }}>
             <div style={{
-                fontSize: '1.5rem',
+                fontSize: 'clamp(1rem, 3.5vw, 1.4rem)',
                 fontWeight: 'bold',
                 color: 'white',
                 marginBottom: '0.5rem',
+                maxWidth: 'clamp(80px, 24vw, 130px)',
+                overflowWrap: 'anywhere',
                 textShadow: `0 0 10px ${color}`
             }}>
                 {player.name}
             </div>
             <div style={{
-                width: '100px',
+                width: 'clamp(72px, 22vw, 110px)',
                 height: height,
                 background: `linear-gradient(to bottom, ${color}cc, ${color}44)`,
                 borderTop: `4px solid ${color}`,
@@ -170,9 +173,9 @@ const VictoryScreen = () => {
             }}>
                 {place}
             </div>
-            <div style={{
+            <div className="tabular-nums" style={{
                 marginTop: '0.5rem',
-                fontSize: '1.2rem',
+                fontSize: 'clamp(1rem, 3vw, 1.2rem)',
                 fontWeight: 'bold',
                 color: color
             }}>
@@ -186,7 +189,7 @@ const VictoryScreen = () => {
             {/* Fireworks Canvas */}
             <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, background: 'rgba(0, 0, 0, 0.85)' }} />
 
-            <div className="glass-panel" style={{ position: 'relative', zIndex: 1, padding: '1rem', textAlign: 'center', width: '90%', maxWidth: '600px', animation: 'scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)' }}>
+            <div className="glass-panel victory-card">
                 {/* Trophy Icon */}
                 <div style={{ fontSize: '4rem', marginBottom: '1rem', filter: 'drop-shadow(0 0 20px hsla(42, 85%, 55%, 0.6))' }}>🏆</div>
 

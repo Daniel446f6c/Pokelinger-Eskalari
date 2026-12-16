@@ -3,7 +3,8 @@ import ScoreTable from './ScoreSheet/ScoreTable';
 import VictoryScreen from './VictoryScreen';
 
 const GameScreen = () => {
-    const { resetGame, mode, isGameComplete } = useGame();
+    const { resetGame, mode, isGameComplete, players, currentPlayerId } = useGame();
+    const activePlayer = players.find(p => p.id === currentPlayerId);
 
     const handleNewGame = () => {
         if (confirm('Spiel wirklich beenden?')) {
@@ -18,7 +19,7 @@ const GameScreen = () => {
 
     return (
         <div style={{ maxWidth: '100%', width: '100%' }}>
-            <header style={{
+            <header className="game-header" style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -38,8 +39,8 @@ const GameScreen = () => {
                     opacity: 0.6
                 }} />
 
-                <div style={{ textAlign: 'left' }}>
-                    <h2 style={{
+                <div style={{ textAlign: 'left', minWidth: 0 }}>
+                    <h2 className="game-header-title" style={{
                         margin: 0,
                         fontSize: '1.8rem',
                         fontWeight: 700,
@@ -80,12 +81,37 @@ const GameScreen = () => {
                     className="btn-ghost"
                     style={{
                         padding: '0.6rem 1.2rem',
-                        fontSize: '0.9rem'
+                        fontSize: '0.9rem',
+                        flexShrink: 0,
+                        whiteSpace: 'nowrap'
                     }}
                 >
                     🏠 Neues Spiel
                 </button>
             </header>
+
+            {activePlayer && (
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '0.75rem',
+                    fontSize: '0.9rem'
+                }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Am Zug:</span>
+                    <span style={{
+                        padding: '0.25rem 0.75rem',
+                        borderRadius: '999px',
+                        background: 'hsla(var(--hue-accent), 75%, 60%, 0.18)',
+                        border: '1px solid hsla(var(--hue-accent), 75%, 60%, 0.4)',
+                        color: 'white',
+                        fontWeight: 600
+                    }}>
+                        {activePlayer.name}
+                    </span>
+                </div>
+            )}
 
             <ScoreTable />
 

@@ -91,9 +91,15 @@
   }
 }
 
+html {
+  overscroll-behavior-y: contain;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
   background-color: var(--bg-dark);
   background-image:
     radial-gradient(ellipse at 15% 10%, hsla(var(--hue-accent), 60%, 25%, 0.25) 0%, transparent 50%),
@@ -137,6 +143,8 @@ button {
   backdrop-filter: blur(12px);
   position: relative;
   overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button::before {
@@ -148,19 +156,23 @@ button::before {
   transition: opacity 0.3s ease;
 }
 
-button:hover {
+button:not(:disabled):hover {
   background: var(--accent-color);
   border-color: var(--accent-color);
   box-shadow: 0 4px 20px var(--accent-glow), 0 0 0 1px var(--accent-color);
   transform: translateY(-2px);
 }
 
-button:hover::before {
+button:not(:disabled):hover::before {
   opacity: 1;
 }
 
-button:active {
+button:not(:disabled):active {
   transform: translateY(0) scale(0.98);
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 button:focus-visible {
@@ -227,7 +239,7 @@ input::placeholder {
   box-shadow: 0 4px 15px var(--gold-glow);
 }
 
-.btn-primary:hover {
+.btn-primary:not(:disabled):hover {
   box-shadow: 0 6px 25px var(--gold-glow), 0 0 0 2px var(--gold);
   transform: translateY(-3px);
 }
@@ -262,6 +274,11 @@ input::placeholder {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .score-table th {
@@ -283,6 +300,44 @@ input::placeholder {
 
 .score-table tbody tr:hover {
   background: rgba(255, 255, 255, 0.05);
+}
+
+.score-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: hsla(var(--hue-primary), 28%, 10%, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.16);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.score-row-label {
+  opacity: 0.85;
+}
+
+.score-section-divider td {
+  border-top: 2px solid rgba(255, 255, 255, 0.14);
+}
+
+.setup-card {
+  max-width: 500px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  position: relative;
+}
+
+.victory-card {
+  position: relative;
+  z-index: 1;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  text-align: center;
+  width: 92%;
+  max-width: 600px;
+  box-sizing: border-box;
+  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* ===== MODAL OVERLAY ===== */
@@ -359,11 +414,61 @@ input[type="checkbox"]:hover {
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
   #root {
-    padding: 1rem;
+    padding: 0.75rem;
   }
 
   button {
     padding: 0.6em 1em;
+  }
+
+  .score-table-panel {
+    padding: 0.75rem !important;
+  }
+
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-overlay.mobile-sheet-overlay {
+    align-items: flex-end;
+  }
+
+  .modal-content.mobile-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)) !important;
+    max-height: 88dvh !important;
+  }
+
+  .game-header {
+    gap: 0.75rem;
+    padding-bottom: 1rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  .game-header-title {
+    font-size: 1.35rem !important;
+  }
+
+  .score-sticky-col,
+  .score-label-col {
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    padding-left: 0.25rem !important;
+    padding-right: 0.25rem !important;
   }
 }
 
@@ -500,4 +605,28 @@ input[type="checkbox"]:hover {
   transform: none;
   box-shadow: none;
   border: none;
-}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    animation: none;
+  }
+
+  .glass-panel,
+  .fade-in,
+  .modal-overlay,
+  .modal-content,
+  .victory-card,
+  .btn-primary.pulse,
+  .animate-score,
+  .last-updated,
+  .toast {
+    animation: none !important;
+  }
+
+  button,
+  input,
+  .score-table td {
+    transition: none !important;
+  }
+}

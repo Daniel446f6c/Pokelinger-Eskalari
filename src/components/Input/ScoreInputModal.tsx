@@ -18,6 +18,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
     const [faceMain, setFaceMain] = useState<string>('A');
     const [faceSecondary, setFaceSecondary] = useState<string>('K');
     const [straightType, setStraightType] = useState<'small' | 'large' | null>(null);
+    const [selectedCount, setSelectedCount] = useState<number | null>(null);
 
     const isNumberRow = ['9', '10', 'B', 'D', 'K', 'A'].includes(rowKey);
 
@@ -29,6 +30,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
             setFaceMain('A');
             setFaceSecondary('K');
             setStraightType(null);
+            setSelectedCount(null);
             document.body.style.overflow = 'hidden'; // scroll lock
         }
         else {
@@ -69,6 +71,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
     const handleClear = () => {
         setCurrentValue('');
         setStraightType(null);
+        setSelectedCount(null);
     };
 
     const handleConfirm = (passedValue?: string) => {
@@ -82,6 +85,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
         const faceMap: Record<string, number> = { '9': 1, '10': 2, 'B': 3, 'D': 4, 'K': 5, 'A': 6 };
         const faceVal = faceMap[rowKey] || 0;
         const score = count * faceVal;
+        setSelectedCount(count);
         setCurrentValue(score.toString());
     };
 
@@ -109,13 +113,19 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
     };
 
     return createPortal(
-        <div className="modal-overlay">
-            <div className="glass-panel modal-content" style={{
+        <div
+            className="modal-overlay mobile-sheet-overlay"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) onClose();
+            }}
+        >
+            <div className="glass-panel modal-content mobile-sheet" style={{
                 width: '95%',
                 maxWidth: '420px',
                 padding: '1.75rem',
                 maxHeight: '90vh',
-                overflowY: 'auto'
+                overflowY: 'auto',
+                boxSizing: 'border-box'
             }}>
                 {/* Header */}
                 <div style={{
@@ -192,7 +202,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                         background: 'linear-gradient(90deg, var(--accent-color), var(--gold))'
                     }} />
 
-                    <div style={{
+                    <div className="tabular-nums" style={{
                         fontSize: '3rem',
                         fontWeight: 800,
                         textAlign: 'right',
@@ -224,7 +234,9 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                             Anzahl der Würfel:
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                            {[1, 2, 3, 4, 5].map(count => (
+                            {[1, 2, 3, 4, 5].map(count => {
+                                const isSelected = selectedCount === count;
+                                return (
                                 <button
                                     key={count}
                                     onClick={() => handleCountInput(count)}
@@ -232,13 +244,17 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                                         padding: '1rem',
                                         fontSize: '1.2rem',
                                         fontWeight: 600,
-                                        background: 'rgba(255,255,255,0.08)',
-                                        border: '1px solid rgba(255,255,255,0.1)'
+                                        background: isSelected
+                                            ? 'var(--gold-gradient)'
+                                            : 'rgba(255,255,255,0.08)',
+                                        color: isSelected ? 'black' : 'white',
+                                        border: isSelected ? 'none' : '1px solid rgba(255,255,255,0.1)'
                                     }}
                                 >
                                     {count}×
                                 </button>
-                            ))}
+                                );
+                            })}
                         </div>
                         <div style={{
                             marginTop: '0.5rem',
@@ -267,10 +283,11 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                             cursor: 'pointer',
                             userSelect: 'none',
                             marginBottom: '1rem',
-                            padding: '0.5rem',
-                            background: isServiert ? 'rgba(var(--accent-color), 0.1)' : 'transparent',
+                            padding: '0.5rem 0.75rem',
+                            background: isServiert ? 'hsla(var(--hue-accent), 75%, 60%, 0.15)' : 'transparent',
+                            border: isServiert ? '1px solid hsla(var(--hue-accent), 75%, 60%, 0.35)' : '1px solid transparent',
                             borderRadius: '8px',
-                            transition: 'background 0.2s ease'
+                            transition: 'all 0.2s ease'
                         }}>
                             <input
                                 type="checkbox"
@@ -344,9 +361,11 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                             cursor: 'pointer',
                             userSelect: 'none',
                             marginBottom: '1rem',
-                            padding: '0.5rem',
-                            background: isServiert ? 'rgba(var(--accent-color), 0.1)' : 'transparent',
-                            borderRadius: '8px'
+                            padding: '0.5rem 0.75rem',
+                            background: isServiert ? 'hsla(var(--hue-accent), 75%, 60%, 0.15)' : 'transparent',
+                            border: isServiert ? '1px solid hsla(var(--hue-accent), 75%, 60%, 0.35)' : '1px solid transparent',
+                            borderRadius: '8px',
+                            transition: 'all 0.2s ease'
                         }}>
                             <input
                                 type="checkbox"
@@ -375,7 +394,8 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                                             onClick={() => setFaceMain(f)}
                                             style={{
                                                 flex: 1,
-                                                padding: '0.5rem',
+                                                minHeight: '44px',
+                                                padding: '0.5rem 0.25rem',
                                                 fontSize: '0.9rem',
                                                 fontWeight: 600,
                                                 background: faceMain === f
@@ -408,7 +428,8 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                                                 onClick={() => setFaceSecondary(f)}
                                                 style={{
                                                     flex: 1,
-                                                    padding: '0.5rem',
+                                                    minHeight: '44px',
+                                                    padding: '0.5rem 0.25rem',
                                                     fontSize: '0.9rem',
                                                     fontWeight: 600,
                                                     background: faceSecondary === f
