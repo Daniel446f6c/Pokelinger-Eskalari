@@ -41,11 +41,7 @@ const SetupScreen = () => {
     };
 
     return (
-        <div className="glass-panel" style={{
-            maxWidth: '500px',
-            padding: '2.5rem',
-            position: 'relative'
-        }}>
+        <div className="glass-panel setup-card">
             {/* Decorative glow */}
             <div style={{
                 position: 'absolute',
@@ -74,7 +70,7 @@ const SetupScreen = () => {
 
             {/* Title */}
             <h1 style={{
-                fontSize: '2.8rem',
+                fontSize: 'clamp(2rem, 6vw, 2.8rem)',
                 marginBottom: '0.3rem',
                 fontWeight: 800,
                 background: 'linear-gradient(135deg, hsl(42, 85%, 55%) 0%, hsl(57, 90%, 65%) 100%)',
@@ -230,6 +226,8 @@ const SetupScreen = () => {
                 <button
                     onClick={() => setIsLeaderboardOpen(true)}
                     className="btn-ghost"
+                    aria-label="Bestenliste öffnen"
+                    title="Hall of Fame"
                     style={{
                         flex: 1,
                         padding: '1.1rem',

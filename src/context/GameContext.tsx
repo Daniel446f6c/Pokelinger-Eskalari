@@ -1,6 +1,32 @@
 import type { ReactNode } from 'react';
-import { createContext, useContext, useState, useMemo, useCallback } from 'react';
-import { type GameMode, type GameContextType, type Player, type RowKey, ROW_KEYS } from '../types/game';
+import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
+import { type GameMode, type GameContextType, type GameState, type Player, type RowKey, ROW_KEYS } from '../types/game';
+
+const STORAGE_KEY = 'pokelinger-eskalari-active-game';
+
+const loadSavedGame = (): GameState | null => {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<GameState>;
+        if (
+            typeof parsed.isGameStarted !== 'boolean' ||
+            !Array.isArray(parsed.players) ||
+            typeof parsed.currentTurnPlayerIndex !== 'number' ||
+            (parsed.mode !== 'classic' && parsed.mode !== '2-fach' && parsed.mode !== '3-fach')
+        ) {
+            return null;
+        }
+        return {
+            players: parsed.players,
+            mode: parsed.mode,
+            isGameStarted: parsed.isGameStarted,
+            currentTurnPlayerIndex: parsed.currentTurnPlayerIndex
+        };
+    } catch {
+        return null;
+    }
+};
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
@@ -17,10 +43,30 @@ interface GameProviderProps {
 }
 
 export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
-    const [players, setPlayers] = useState<Player[]>([]);
-    const [mode, setMode] = useState<GameMode>('classic');
-    const [isGameStarted, setIsGameStarted] = useState(false);
-    const [currentTurnPlayerIndex, setCurrentTurnPlayerIndex] = useState(0);
+    const [initialState] = useState<GameState | null>(() => loadSavedGame());
+    const [players, setPlayers] = useState<Player[]>(() => initialState?.players ?? []);
+    const [mode, setMode] = useState<GameMode>(() => initialState?.mode ?? 'classic');
+    const [isGameStarted, setIsGameStarted] = useState(() => initialState?.isGameStarted ?? false);
+    const [currentTurnPlayerIndex, setCurrentTurnPlayerIndex] = useState(() => initialState?.currentTurnPlayerIndex ?? 0);
+
+    // Persist active game to localStorage so accidental refreshes never lose progress
+    useEffect(() => {
+        try {
+            if (isGameStarted && players.length > 0) {
+                const stateToSave: GameState = {
+                    players,
+                    mode,
+                    isGameStarted,
+                    currentTurnPlayerIndex
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        } catch {
+            // Ignore storage quota / private-mode errors
+        }
+    }, [players, mode, isGameStarted, currentTurnPlayerIndex]);
 
     const startGame = (playerNames: string[], selectedMode: GameMode) => {
         const numCols = selectedMode === '3-fach' ? 3 : selectedMode === '2-fach' ? 2 : 1;
@@ -62,6 +108,11 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
         setIsGameStarted(false);
         setPlayers([]);
         setCurrentTurnPlayerIndex(0);
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // Ignore storage errors
+        }
     };
 
     const currentPlayerId = players[currentTurnPlayerIndex]?.id || null;
@@ -76,6 +127,19 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
             )
         );
     }, [players]);
+
+    // Warn before closing/refreshing tab while a game is actively in progress
+    useEffect(() => {
+        if (!isGameStarted || isGameComplete) return;
+
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isGameStarted, isGameComplete]);
 
     // Calculate player total
     const calculatePlayerTotal = useCallback((player: Player): number => {

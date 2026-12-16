@@ -65,28 +65,37 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({ entries, loading })
                         const rank = index + 1;
                         let rankStyle: React.CSSProperties = { color: 'white', fontWeight: 600 };
                         let rankIcon = rank.toString();
+                        let rowBg = index % 2 === 0 ? 'rgba(255,255,255,0.015)' : 'transparent';
+                        let rankBorder = 'transparent';
 
                         // Special styles for top 3
                         if (rank === 1) {
                             rankStyle = { color: '#FFD700', fontWeight: 800, fontSize: '1.2rem', textShadow: '0 0 10px rgba(255, 215, 0, 0.5)' };
                             rankIcon = '🥇';
+                            rowBg = 'rgba(255, 215, 0, 0.06)';
+                            rankBorder = '#FFD700';
                         } else if (rank === 2) {
                             rankStyle = { color: '#C0C0C0', fontWeight: 700, fontSize: '1.2rem', textShadow: '0 0 10px rgba(192, 192, 192, 0.5)' };
                             rankIcon = '🥈';
+                            rowBg = 'rgba(192, 192, 192, 0.05)';
+                            rankBorder = '#C0C0C0';
                         } else if (rank === 3) {
                             rankStyle = { color: '#CD7F32', fontWeight: 700, fontSize: '1.2rem', textShadow: '0 0 10px rgba(205, 127, 50, 0.5)' };
                             rankIcon = '🥉';
+                            rowBg = 'rgba(205, 127, 50, 0.05)';
+                            rankBorder = '#CD7F32';
                         }
 
                         return (
                             <tr key={entry.id} style={{
                                 borderBottom: '1px solid rgba(255,255,255,0.04)',
-                                background: index % 2 === 0 ? 'rgba(255,255,255,0.015)' : 'transparent',
+                                background: rowBg,
                                 transition: 'background 0.2s'
                             }}>
                                 <td style={{
                                     padding: '0.75rem 0.25rem',
                                     textAlign: 'center',
+                                    borderLeft: `3px solid ${rankBorder}`,
                                     ...rankStyle
                                 }}>
                                     {rankIcon}
