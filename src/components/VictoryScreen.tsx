@@ -15,8 +15,8 @@ interface Particle {
 }
 
 const VictoryScreen = () => {
-    const { players, calculatePlayerTotal, resetGame, mode } = useGame();
-    const { submitScore } = useLeaderboard();
+    const { players, calculatePlayerTotal, resetGame, mode, scoreSubmitted, markScoreSubmitted } = useGame();
+    const { submitScore } = useLeaderboard({ subscribe: false });
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const hasSubmitted = useRef(false);
 
@@ -30,12 +30,13 @@ const VictoryScreen = () => {
     const rest = rankedPlayers.slice(3);
 
     useEffect(() => {
-        // Automatically submit the winner's score exactly once
-        if (!hasSubmitted.current && winner) {
+        // Automatically submit the winner's score exactly once per finished game
+        if (!scoreSubmitted && !hasSubmitted.current && winner) {
             hasSubmitted.current = true;
+            markScoreSubmitted();
             submitScore(winner.name, calculatePlayerTotal(winner), mode);
         }
-    }, [winner, calculatePlayerTotal, mode, submitScore]);
+    }, [scoreSubmitted, winner, calculatePlayerTotal, mode, markScoreSubmitted, submitScore]);
 
     useEffect(() => {
         const canvas = canvasRef.current;

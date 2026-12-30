@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { type GameMode, type GameContextType, type GameState, type Player, type RowKey, ROW_KEYS } from '../types/game';
 
 const STORAGE_KEY = 'pokelinger-eskalari-active-game';
@@ -21,7 +21,8 @@ const loadSavedGame = (): GameState | null => {
             players: parsed.players,
             mode: parsed.mode,
             isGameStarted: parsed.isGameStarted,
-            currentTurnPlayerIndex: parsed.currentTurnPlayerIndex
+            currentTurnPlayerIndex: parsed.currentTurnPlayerIndex,
+            scoreSubmitted: Boolean(parsed.scoreSubmitted)
         };
     } catch {
         return null;
@@ -48,6 +49,8 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
     const [mode, setMode] = useState<GameMode>(() => initialState?.mode ?? 'classic');
     const [isGameStarted, setIsGameStarted] = useState(() => initialState?.isGameStarted ?? false);
     const [currentTurnPlayerIndex, setCurrentTurnPlayerIndex] = useState(() => initialState?.currentTurnPlayerIndex ?? 0);
+    const [scoreSubmitted, setScoreSubmitted] = useState(() => initialState?.scoreSubmitted ?? false);
+    const scoreSubmittedRef = useRef(scoreSubmitted);
 
     // Persist active game to localStorage so accidental refreshes never lose progress
     useEffect(() => {
@@ -57,7 +60,8 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
                     players,
                     mode,
                     isGameStarted,
-                    currentTurnPlayerIndex
+                    currentTurnPlayerIndex,
+                    scoreSubmitted: scoreSubmitted || scoreSubmittedRef.current
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
             } else {
@@ -66,7 +70,7 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
         } catch {
             // Ignore storage quota / private-mode errors
         }
-    }, [players, mode, isGameStarted, currentTurnPlayerIndex]);
+    }, [players, mode, isGameStarted, currentTurnPlayerIndex, scoreSubmitted]);
 
     const startGame = (playerNames: string[], selectedMode: GameMode) => {
         const numCols = selectedMode === '3-fach' ? 3 : selectedMode === '2-fach' ? 2 : 1;
@@ -85,6 +89,8 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
             };
         });
 
+        scoreSubmittedRef.current = false;
+        setScoreSubmitted(false);
         setPlayers(newPlayers);
         setMode(selectedMode);
         setIsGameStarted(true);
@@ -104,7 +110,28 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
         setCurrentTurnPlayerIndex(prev => (prev + 1) % players.length);
     };
 
+    const markScoreSubmitted = useCallback(() => {
+        scoreSubmittedRef.current = true;
+        setScoreSubmitted(true);
+        try {
+            if (isGameStarted && players.length > 0) {
+                const stateToSave: GameState = {
+                    players,
+                    mode,
+                    isGameStarted,
+                    currentTurnPlayerIndex,
+                    scoreSubmitted: true
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+            }
+        } catch {
+            // Ignore storage quota / private-mode errors
+        }
+    }, [players, mode, isGameStarted, currentTurnPlayerIndex]);
+
     const resetGame = () => {
+        scoreSubmittedRef.current = false;
+        setScoreSubmitted(false);
         setIsGameStarted(false);
         setPlayers([]);
         setCurrentTurnPlayerIndex(0);
@@ -172,10 +199,12 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
             mode,
             isGameStarted,
             currentTurnPlayerIndex,
+            scoreSubmitted,
             currentPlayerId,
             startGame,
             updateScore,
             resetGame,
+            markScoreSubmitted,
             isGameComplete,
             getWinner,
             calculatePlayerTotal

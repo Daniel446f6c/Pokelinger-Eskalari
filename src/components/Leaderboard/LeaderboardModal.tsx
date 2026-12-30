@@ -9,7 +9,7 @@ interface LeaderboardModalProps {
 }
 
 const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ isOpen, onClose }) => {
-    const { scoresClassic, scores2Fach, scores3Fach, loading } = useLeaderboard();
+    const { scoresClassic, scores2Fach, scores3Fach, loading } = useLeaderboard({ subscribe: isOpen });
     const [activeTab, setActiveTab] = useState<'classic' | '2-fach' | '3-fach'>('3-fach');
 
     useEffect(() => {
