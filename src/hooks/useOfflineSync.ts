@@ -16,30 +16,45 @@ export interface PendingScore {
     timestamp: number;
 }
 
+const readPendingScores = (): PendingScore[] => {
+    try {
+        const stored = localStorage.getItem(PENDING_SCORES_KEY);
+        if (!stored) return [];
+        const parsed = JSON.parse(stored);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        console.error("Error reading pending scores from localStorage", e);
+        return [];
+    }
+};
+
+const removePendingScoreById = (id: string) => {
+    try {
+        const remaining = readPendingScores().filter((item) => item.id !== id);
+        if (remaining.length > 0) {
+            localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify(remaining));
+        } else {
+            localStorage.removeItem(PENDING_SCORES_KEY);
+        }
+    } catch (e) {
+        console.error("Error updating pending scores in localStorage", e);
+    }
+};
+
 export const useOfflineSync = () => {
     const isOnline = useNetworkStatus();
     const { showToast } = useToast();
 
     const syncPendingScores = useCallback(async () => {
         if (isSyncing) return;
-        
-        const stored = localStorage.getItem(PENDING_SCORES_KEY);
-        if (!stored) return;
+
+        const pendingScores = readPendingScores();
+        if (pendingScores.length === 0) return;
 
         isSyncing = true;
-        let pendingScores: PendingScore[] = [];
-        
+
         try {
-            pendingScores = JSON.parse(stored);
-            if (pendingScores.length === 0) {
-                isSyncing = false;
-                return;
-            }
-
-            localStorage.removeItem(PENDING_SCORES_KEY);
-
             let successCount = 0;
-            const remainingScores: PendingScore[] = [];
 
             for (const item of pendingScores) {
                 try {
@@ -51,28 +66,15 @@ export const useOfflineSync = () => {
                         score: item.score,
                         timestamp: item.timestamp
                     });
+                    removePendingScoreById(item.id);
                     successCount++;
                 } catch (err) {
                     console.error("Failed to sync score", item, err);
-                    remainingScores.push(item);
                 }
-            }
-
-            if (remainingScores.length > 0) {
-                const concurrentStored = localStorage.getItem(PENDING_SCORES_KEY);
-                const concurrentScores: PendingScore[] = concurrentStored ? JSON.parse(concurrentStored) : [];
-                localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify([...remainingScores, ...concurrentScores]));
             }
 
             if (successCount > 0) {
                 showToast('Offline-Einträge erfolgreich synchronisiert!', 'success');
-            }
-        } catch (e) {
-            console.error("Error syncing scores from localStorage", e);
-            if (pendingScores.length > 0) {
-                const concurrentStored = localStorage.getItem(PENDING_SCORES_KEY);
-                const concurrentScores: PendingScore[] = concurrentStored ? JSON.parse(concurrentStored) : [];
-                localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify([...pendingScores, ...concurrentScores]));
             }
         } finally {
             isSyncing = false;

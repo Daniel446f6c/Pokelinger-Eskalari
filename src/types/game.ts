@@ -23,12 +23,14 @@ export interface GameState {
   mode: GameMode;
   currentTurnPlayerIndex: number;
   isGameStarted: boolean;
+  scoreSubmitted: boolean;
 }
 
 export interface GameContextType extends GameState {
   startGame: (playerNames: string[], mode: GameMode) => void;
   updateScore: (playerId: string, colIndex: number, rowKey: RowKey, value: number | null) => void;
   resetGame: () => void;
+  markScoreSubmitted: () => void;
   currentPlayerId: string | null;
   isGameComplete: boolean;
   getWinner: () => { player: Player; total: number } | null;

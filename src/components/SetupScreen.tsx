@@ -31,13 +31,18 @@ const SetupScreen = () => {
     };
 
     const handleStart = () => {
-        for (const name of names) {
+        const trimmedNames = names.map(name => name.trim());
+        for (const name of trimmedNames) {
+            if (!name) {
+                alert('Bitte gib für alle Spieler einen Namen ein.');
+                return;
+            }
             if (name.length > 18) {
                 alert('Namen dürfen maximal 18 Zeichen lang sein.');
                 return;
             }
         }
-        startGame(names, mode);
+        startGame(trimmedNames, mode);
     };
 
     return (

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ref, onValue, push, query, orderByChild, limitToLast } from 'firebase/database';
 import { db, ensureAppCheck } from '../utils/firebase';
 import type { GameMode } from '../types/game';
@@ -12,7 +12,11 @@ export interface LeaderboardEntry {
     timestamp: number;
 }
 
-export const useLeaderboard = () => {
+interface UseLeaderboardOptions {
+    subscribe?: boolean;
+}
+
+export const useLeaderboard = ({ subscribe = true }: UseLeaderboardOptions = {}) => {
     const [scoresClassic, setScoresClassic] = useState<LeaderboardEntry[]>([]);
     const [scores2Fach, setScores2Fach] = useState<LeaderboardEntry[]>([]);
     const [scores3Fach, setScores3Fach] = useState<LeaderboardEntry[]>([]);
@@ -20,11 +24,14 @@ export const useLeaderboard = () => {
     const [loading2Fach, setLoading2Fach] = useState(true);
     const [loading3Fach, setLoading3Fach] = useState(true);
 
-    const loading = loadingClassic || loading2Fach || loading3Fach;
+    const loading = subscribe && (loadingClassic || loading2Fach || loading3Fach);
 
     const { showToast } = useToast();
 
     useEffect(() => {
+        if (!subscribe) return;
+
+        let isCancelled = false;
         let classicUnsubscribe: (() => void) | undefined;
         let fach2Unsubscribe: (() => void) | undefined;
         let fach3Unsubscribe: (() => void) | undefined;
@@ -32,6 +39,7 @@ export const useLeaderboard = () => {
         const setupListeners = async () => {
             try {
                 await ensureAppCheck();
+                if (isCancelled) return;
 
                 // Query for classic mode, ordered by score, limit to top 50
                 const classicRef = query(ref(db, 'leaderboard/classic'), orderByChild('score'), limitToLast(50));
@@ -82,22 +90,25 @@ export const useLeaderboard = () => {
 
             } catch (error) {
                 console.error("App Check initialization failed:", error);
-                setLoadingClassic(false);
-                setLoading2Fach(false);
-                setLoading3Fach(false);
+                if (!isCancelled) {
+                    setLoadingClassic(false);
+                    setLoading2Fach(false);
+                    setLoading3Fach(false);
+                }
             }
         };
 
         setupListeners();
 
         return () => {
+            isCancelled = true;
             if (classicUnsubscribe) classicUnsubscribe();
             if (fach2Unsubscribe) fach2Unsubscribe();
             if (fach3Unsubscribe) fach3Unsubscribe();
         };
-    }, []);
+    }, [subscribe]);
 
-    const submitScore = async (username: string, score: number, mode: GameMode) => {
+    const submitScore = useCallback(async (username: string, score: number, mode: GameMode) => {
         const timestamp = Date.now();
         
         const saveOffline = () => {
@@ -130,7 +141,7 @@ export const useLeaderboard = () => {
             console.error("Error submitting score: ", error);
             saveOffline();
         }
-    };
+    }, [showToast]);
 
     return {
         scoresClassic,

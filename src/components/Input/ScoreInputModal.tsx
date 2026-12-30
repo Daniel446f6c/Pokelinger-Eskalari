@@ -21,6 +21,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
     const [selectedCount, setSelectedCount] = useState<number | null>(null);
 
     const isNumberRow = ['9', '10', 'B', 'D', 'K', 'A'].includes(rowKey);
+    const isWizardRow = rowKey === 'F' || rowKey === 'P' || rowKey === 'G';
 
     useEffect(() => {
         if (isOpen) {
@@ -92,6 +93,30 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
     const applyWizardScore = () => {
         const score = calculateSpecialScore(rowKey, isServiert, { main: faceMain, secondary: faceSecondary });
         setCurrentValue(score.toString());
+    };
+
+    const handleWizardServiertChange = (checked: boolean) => {
+        setIsServiert(checked);
+        if (isWizardRow && currentValue !== '') {
+            const score = calculateSpecialScore(rowKey, checked, { main: faceMain, secondary: faceSecondary });
+            setCurrentValue(score.toString());
+        }
+    };
+
+    const handleFaceMainChange = (face: string) => {
+        setFaceMain(face);
+        if (isWizardRow && currentValue !== '') {
+            const score = calculateSpecialScore(rowKey, isServiert, { main: face, secondary: faceSecondary });
+            setCurrentValue(score.toString());
+        }
+    };
+
+    const handleFaceSecondaryChange = (face: string) => {
+        setFaceSecondary(face);
+        if (isWizardRow && currentValue !== '') {
+            const score = calculateSpecialScore(rowKey, isServiert, { main: faceMain, secondary: face });
+            setCurrentValue(score.toString());
+        }
     };
 
     const displayValue = currentValue === '' ? 0 : parseInt(currentValue, 10);
@@ -370,7 +395,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                             <input
                                 type="checkbox"
                                 checked={isServiert}
-                                onChange={(e) => setIsServiert(e.target.checked)}
+                                onChange={(e) => handleWizardServiertChange(e.target.checked)}
                             />
                             <span style={{ fontSize: '1rem', fontWeight: 500 }}>
                                 Serviert <span style={{ color: 'var(--gold)' }}>(×2)</span>
@@ -391,7 +416,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                                     {FACES.map(f => (
                                         <button
                                             key={f}
-                                            onClick={() => setFaceMain(f)}
+                                            onClick={() => handleFaceMainChange(f)}
                                             style={{
                                                 flex: 1,
                                                 minHeight: '44px',
@@ -425,7 +450,7 @@ const ScoreInputModal = ({ isOpen, onClose, onConfirm, rowKey, playerName, multi
                                         {FACES.map(f => (
                                             <button
                                                 key={f}
-                                                onClick={() => setFaceSecondary(f)}
+                                                onClick={() => handleFaceSecondaryChange(f)}
                                                 style={{
                                                     flex: 1,
                                                     minHeight: '44px',
